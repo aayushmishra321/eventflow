@@ -1,12 +1,20 @@
 package com.eventflow.domain;
 
-import com.eventflow.domain.observer.RealtimeSubscriber;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 
+
+@Entity
+@Table(name = "subscribers")
 public class Subscriber {
-    private RealtimeSubscriber realtimeObserver;
+    @Id
     private String id;
     private String email;
+    @Transient
     private String realtimeConnectionId;
+    @Transient
     private volatile boolean isOnline;
     private long createdAt;
     private volatile long lastHeartbeat;
@@ -20,14 +28,6 @@ public class Subscriber {
         this.isOnline = isOnline;
         this.createdAt = createdAt;
         this.lastHeartbeat = lastHeartbeat;
-    }
-
-    public RealtimeSubscriber getRealtimeObserver() {
-        return realtimeObserver;
-    }
-
-    public void setRealtimeObserver(RealtimeSubscriber realtimeObserver) {
-        this.realtimeObserver = realtimeObserver;
     }
 
     public String getId() {

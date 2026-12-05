@@ -5,6 +5,7 @@ import com.eventflow.repository.TopicRepository;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
+@org.springframework.context.annotation.Profile("!postgres")
 @org.springframework.stereotype.Repository
 public class TopicRepositoryImpl implements TopicRepository {
     private final Map<String, Topic> topics = new ConcurrentHashMap<>();
@@ -18,6 +19,13 @@ public class TopicRepositoryImpl implements TopicRepository {
     @Override
     public List<Topic> findAll() {
         return new ArrayList<>(topics.values());
+    }
+
+    @Override
+    public List<Topic> findPage(int offset, int limit) {
+        return topics.values().stream()
+                .sorted(Comparator.comparingLong(Topic::getCreatedAt).thenComparing(Topic::getId))
+                .skip(offset).limit(limit).toList();
     }
 
     @Override

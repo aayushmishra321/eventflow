@@ -1,11 +1,21 @@
 package com.eventflow.domain;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "subscriptions")
 public class Subscription {
+    @Id
     private String id;
     private String topicId;
     private String subscriberId;
-    private boolean isActive;
+    private volatile boolean isActive;
     private long createdAt;
+    private String consumerGroup;
+    private String filterContains;
+    private boolean webhook;
 
     public Subscription() {}
 
@@ -53,6 +63,26 @@ public class Subscription {
     public long getCreatedAt() {
         return createdAt;
     }
+
+    public String getConsumerGroup() { return consumerGroup; }
+
+    public void setConsumerGroup(String consumerGroup) { this.consumerGroup = consumerGroup; }
+
+    public String getFilterContains() { return filterContains; }
+
+    public boolean isWebhook() { return webhook; }
+
+    public void setWebhook(boolean webhook) { this.webhook = webhook; }
+
+    public java.util.EnumSet<DeliveryChannel> deliveryChannels() {
+        var channels = java.util.EnumSet.of(DeliveryChannel.REALTIME, DeliveryChannel.EMAIL);
+        if (webhook) {
+            channels.add(DeliveryChannel.WEBHOOK);
+        }
+        return channels;
+    }
+
+    public void setFilterContains(String filterContains) { this.filterContains = filterContains; }
 
     public void setCreatedAt(long createdAt) {
         this.createdAt = createdAt;

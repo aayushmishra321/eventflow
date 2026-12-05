@@ -5,6 +5,7 @@ import com.eventflow.repository.SubscriberRepository;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
+@org.springframework.context.annotation.Profile("!postgres")
 @org.springframework.stereotype.Repository
 public class SubscriberRepositoryImpl implements SubscriberRepository {
     private final Map<String, Subscriber> subscribers = new ConcurrentHashMap<>();
@@ -23,6 +24,13 @@ public class SubscriberRepositoryImpl implements SubscriberRepository {
     @Override
     public List<Subscriber> findAll() {
         return new ArrayList<>(subscribers.values());
+    }
+
+    @Override
+    public List<Subscriber> findPage(int offset, int limit) {
+        return subscribers.values().stream()
+                .sorted(Comparator.comparingLong(Subscriber::getCreatedAt).thenComparing(Subscriber::getId))
+                .skip(offset).limit(limit).toList();
     }
 
     @Override

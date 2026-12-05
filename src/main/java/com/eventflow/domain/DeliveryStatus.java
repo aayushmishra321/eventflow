@@ -1,5 +1,5 @@
 package com.eventflow.domain;
 
 public enum DeliveryStatus {
-    PENDING, DELIVERED, ACKNOWLEDGED
+    PENDING, PROCESSING, DELIVERED, ACKNOWLEDGED, RETRYING, DEAD_LETTER
 }

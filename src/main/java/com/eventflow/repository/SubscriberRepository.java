@@ -8,6 +8,7 @@ public interface SubscriberRepository {
     Subscriber save(Subscriber subscriber);
     Optional<Subscriber> findById(String subscriberId);
     List<Subscriber> findAll();
+    List<Subscriber> findPage(int offset, int limit);
     void updateOnlineStatus(String subscriberId, boolean isOnline, String connectionId);
     void deleteById(String subscriberId);
 }

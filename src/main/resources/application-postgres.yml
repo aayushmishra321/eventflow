@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: ${EVENTFLOW_DB_URL:jdbc:postgresql://localhost:5432/eventflow}
+    username: ${EVENTFLOW_DB_USER}
+    password: ${EVENTFLOW_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true

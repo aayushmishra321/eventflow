@@ -1,18 +1,22 @@
 package com.eventflow.domain;
 
-import com.eventflow.domain.observer.MessageSubject;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
 
+@Entity
+@Table(name = "topics")
 public class Topic {
+    @Id
     private String id;
     private String name;
     private volatile boolean isActive;
     private long createdAt;
-    // Added the subject that belongs to it so that observer pattern can work
-    private MessageSubject messageSubject;
+    private String ownerId;
+    private Long retentionSeconds;
 
     public Topic() {
-        this.messageSubject = new MessageSubject();
     }
 
     public Topic(String id, String name, boolean isActive, long createdAt) {
@@ -20,15 +24,8 @@ public class Topic {
         this.name = name;
         this.isActive = isActive;
         this.createdAt = createdAt;
-        this.messageSubject = new MessageSubject();
     }
 
-    // Getter for MessageSubject to use directly
-    public MessageSubject getMessageSubject() {
-        return messageSubject;
-    }
-
-    // Getters and Setters
     public String getId() {
         return id;
     }
@@ -57,6 +54,18 @@ public class Topic {
         return createdAt;
     }
 
+    public String getOwnerId() {
+        return ownerId;
+    }
+
+    public Long getRetentionSeconds() { return retentionSeconds; }
+
+    public void setRetentionSeconds(Long retentionSeconds) { this.retentionSeconds = retentionSeconds; }
+
+    public void setOwnerId(String ownerId) {
+        this.ownerId = ownerId;
+    }
+
     public void setCreatedAt(long createdAt) {
         this.createdAt = createdAt;
     }
@@ -67,8 +76,6 @@ public class Topic {
                 "id='" + id + '\'' +
                 ", name='" + name + '\'' +
                 ", isActive=" + isActive +
-                ", emailSubscribers=" + messageSubject.getEmailSubscribers().size() +
-                ", realtimeSubscribers=" + messageSubject.getRealtimeSubscribers().size() +
                 '}';
     }
 }

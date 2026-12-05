@@ -1,0 +1,5 @@
+springdoc:
+  api-docs:
+    enabled: ${EVENTFLOW_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${EVENTFLOW_DOCS_ENABLED:false}
