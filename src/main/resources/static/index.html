@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>EventFlow</title>
+    <style>
+        body {
+            background: #f5f7fa;
+            color: #17263b;
+            font: 1rem/1.6 system-ui, sans-serif;
+            margin: 0;
+        }
+        main {
+            max-width: 38rem;
+            margin: clamp(2rem, 10vw, 7rem) auto;
+            padding: clamp(1.25rem, 5vw, 3rem);
+            background: white;
+            border-top: .25rem solid #176754;
+        }
+        h1 { margin: 0; font-size: 2.5rem; line-height: 1.15; }
+        nav ul { display: flex; flex-wrap: wrap; gap: 1rem 2rem; padding: 0; list-style: none; }
+        a { color: #135c4b; font-weight: 600; text-underline-offset: .2em; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>EventFlow</h1>
+        <p>A publish/subscribe service with a REST API and WebSocket delivery.</p>
+        <nav aria-label="API endpoints">
+            <ul>
+                <li><a href="/actuator/health">Check server health</a></li>
+                <li><a href="/api/topics">List topics</a></li>
+            </ul>
+        </nav>
+    </main>
+</body>
+</html>
