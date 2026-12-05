@@ -2,8 +2,6 @@
 
 ```mermaid
 classDiagram
-    Topic *-- MessageSubject
-    MessageSubject o-- EmailSubscriber
     MessageSubject o-- RealtimeSubscriber
     SubscriberObserver <|.. EmailSubscriber
     SubscriberObserver <|.. RealtimeSubscriber
@@ -11,8 +9,11 @@ classDiagram
     Subscriber "1" -- "*" Subscription
     Topic "1" -- "*" Message
     Message "1" -- "*" MessageDelivery
-    Subscriber "1" -- "*" MessageDelivery
-    PublisherService --> MessageService
-    SubscriberService --> MessageService
+    Subscription "1" -- "*" MessageDelivery
+    PublisherService --> PublicationStore
+    PublisherService --> DispatchQueue
+    DispatchQueue --> SchedulingPolicy
+    SubscriberService --> MessageSubject
+    MessageService --> MessageSubject
     MessageService --> MessageDeliveryRepository
 ```
