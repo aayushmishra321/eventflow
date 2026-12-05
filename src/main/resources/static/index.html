@@ -29,10 +29,16 @@
         <p>A publish/subscribe service with a REST API and WebSocket delivery.</p>
         <nav aria-label="API endpoints">
             <ul>
+                <li id="dashboard-link" hidden><a href="/dashboard/index.html">Open broker console</a></li>
                 <li><a href="/actuator/health">Check server health</a></li>
                 <li><a href="/api/topics">List topics</a></li>
             </ul>
         </nav>
     </main>
+    <script>
+        fetch('/dashboard/index.html', { method: 'HEAD' }).then(response => {
+            if (response.ok) document.getElementById('dashboard-link').hidden = false;
+        }).catch(() => {});
+    </script>
 </body>
 </html>
