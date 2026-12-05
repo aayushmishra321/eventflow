@@ -86,6 +86,79 @@ class PubSubIntegrationTests {
     }
 
     @Test
+    void usesTheSameMessageIdForEquivalentPublishRetries() throws Exception {
+        try (HttpClient http = HttpClient.newHttpClient()) {
+            String topic = create(http, "/api/topics", """
+                    {"name":"Idempotency"}
+                    """).path("id").asText();
+            var endpoint = URI.create("http://127.0.0.1:" + port + "/api/topics/" + topic + "/messages");
+            var builder = HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(10))
+                    .header("Content-Type", "application/json").header("Idempotency-Key", "demo-key");
+            var body = HttpRequest.BodyPublishers.ofString("""
+                    {"content":"One logical publication"}
+                    """);
+            var firstRequest = http.sendAsync(builder.POST(body).build(), HttpResponse.BodyHandlers.ofString());
+            var secondRequest = http.sendAsync(builder.POST(body).build(), HttpResponse.BodyHandlers.ofString());
+            var first = firstRequest.get(10, TimeUnit.SECONDS);
+            var second = secondRequest.get(10, TimeUnit.SECONDS);
+            assertEquals(201, first.statusCode());
+            assertEquals(201, second.statusCode());
+            assertEquals(mapper.readTree(first.body()).path("id"), mapper.readTree(second.body()).path("id"));
+
+            var changed = builder.POST(HttpRequest.BodyPublishers.ofString("""
+                    {"content":"Different publication"}
+                    """)).build();
+            assertEquals(409, http.send(changed, HttpResponse.BodyHandlers.ofString()).statusCode());
+        }
+    }
+
+    @Test
+    void aReplacementSubscriptionReplaysOnlyItsOwnMessages() throws Exception {
+        try (HttpClient http = HttpClient.newHttpClient()) {
+            String topicId = create(http, "/api/topics", """
+                    {"name":"Subscription history"}
+                    """).path("id").asText();
+            String subscriberId = create(http, "/api/subscribers", """
+                    {"email":"history@example.com"}
+                    """).path("id").asText();
+            String topic = "/api/topics/" + topicId;
+            String subscriptions = topic + "/subscriptions";
+            String body = mapper.writeValueAsString(java.util.Map.of("subscriberId", subscriberId));
+            var first = create(http, subscriptions, body);
+            assertTrue(first.path("active").asBoolean());
+            String original = create(http, topic + "/messages", """
+                    {"content":"Old subscription"}
+                    """).path("id").asText();
+
+            assertEquals(204, request(http, "DELETE", subscriptions + "/" + subscriberId, null).statusCode());
+            assertNotEquals(first.path("id").asText(), create(http, subscriptions, body).path("id").asText());
+            String current = create(http, topic + "/messages", """
+                    {"content":"New subscription"}
+                    """).path("id").asText();
+
+            var socketMessages = new SocketMessages();
+            WebSocket socket = connect(http, subscriberId, socketMessages);
+            try {
+                assertEquals(current, receive(socketMessages).path("id").asText());
+                assertEquals(409, request(http, "PUT",
+                        "/api/messages/" + original + "/acknowledgements/" + subscriberId, null).statusCode());
+            } finally {
+                close(socket, socketMessages);
+            }
+        }
+    }
+
+    @Test
+    void documentsTheRestApiAndServesTheExplorer() throws Exception {
+        try (HttpClient http = HttpClient.newHttpClient()) {
+            var schema = request(http, "GET", "/v3/api-docs", null);
+            assertEquals(200, schema.statusCode());
+            assertTrue(mapper.readTree(schema.body()).path("paths").has("/api/topics/{topicId}/messages"));
+            assertEquals(200, request(http, "GET", "/swagger-ui/index.html", null).statusCode());
+        }
+    }
+
+    @Test
     void servesTheHomepageAtTheRootUrl() throws Exception {
         try (HttpClient http = HttpClient.newHttpClient()) {
             var response = request(http, "GET", "/", null);
