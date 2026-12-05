@@ -1,5 +1,84 @@
 services:
   eventflow:
     build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres,secure
+      EVENTFLOW_DB_URL: jdbc:postgresql://postgres:5432/eventflow
+      EVENTFLOW_DB_USER: ${EVENTFLOW_DB_USER:-eventflow}
+      EVENTFLOW_DB_PASSWORD: ${EVENTFLOW_DB_PASSWORD:?Set EVENTFLOW_DB_PASSWORD in .env}
+      EVENTFLOW_JWT_SECRET: ${EVENTFLOW_JWT_SECRET:?Set EVENTFLOW_JWT_SECRET in .env}
+      EVENTFLOW_DOCS_ENABLED: ${EVENTFLOW_DOCS_ENABLED:-false}
+      EVENTFLOW_ADMIN_EMAIL: ${EVENTFLOW_ADMIN_EMAIL:-}
+      EVENTFLOW_ADMIN_PASSWORD: ${EVENTFLOW_ADMIN_PASSWORD:-}
+      EVENTFLOW_WEBHOOK_URL: ${EVENTFLOW_WEBHOOK_URL:-}
+      EVENTFLOW_WEBHOOK_SECRET: ${EVENTFLOW_WEBHOOK_SECRET:-}
+      EVENTFLOW_METRICS_TOKEN: ${EVENTFLOW_METRICS_TOKEN:?Set EVENTFLOW_METRICS_TOKEN in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: eventflow
+      POSTGRES_USER: ${EVENTFLOW_DB_USER:-eventflow}
+      POSTGRES_PASSWORD: ${EVENTFLOW_DB_PASSWORD:?Set EVENTFLOW_DB_PASSWORD in .env}
+    volumes:
+      - eventflow-postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 15s
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    environment:
+      EVENTFLOW_METRICS_TOKEN: ${EVENTFLOW_METRICS_TOKEN:?Set EVENTFLOW_METRICS_TOKEN in .env}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        umask 077
+        printf '%s' "$$EVENTFLOW_METRICS_TOKEN" > /tmp/eventflow-metrics.token
+        exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus
+    depends_on:
+      eventflow:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+  grafana:
+    image: grafana/grafana:12.3.0
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${EVENTFLOW_GRAFANA_PASSWORD:?Set EVENTFLOW_GRAFANA_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - eventflow-grafana:/var/lib/grafana
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  eventflow-postgres:
+  eventflow-grafana:
